@@ -1,0 +1,22 @@
+name: Удалить Windows-файлы из релиза
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Удалить .exe из релиза v2.6.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=2.6.0
+          ids=$(gh api "repos/${{ github.repository }}/releases/tags/v$V" -q '.assets[] | select(.name|endswith(".exe")) | .id')
+          for id in $ids; do
+            gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id" && echo "deleted asset $id"
+          done
+          echo "done"
