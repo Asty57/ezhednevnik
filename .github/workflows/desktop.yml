@@ -42,6 +42,17 @@ jobs:
           path: |
             desktop/out/*.exe
 
+      - name: Удалить старые файлы без разрядности
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V="${{ steps.ver.outputs.v }}"
+          for name in "Ezhednevnik-Setup-$V.exe" "Ezhednevnik-$V-portable.exe"; do
+            id=$(gh api "repos/${{ github.repository }}/releases/tags/v$V" -q ".assets[] | select(.name==\"$name\") | .id" 2>/dev/null || true)
+            if [ -n "$id" ]; then gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$id" && echo "deleted $name"; fi
+          done
+
       - name: Опубликовать в Releases
         uses: softprops/action-gh-release@v2
         with:
