@@ -1,0 +1,50 @@
+name: Сборка ПК (Windows)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Версия
+        id: ver
+        shell: bash
+        run: echo "v=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Установить зависимости
+        run: npm install
+
+      - name: Собрать Windows (.exe)
+        run: npm run dist -- --publish never
+
+      - name: Сохранить сборки в Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ezhednevnik-PC-${{ steps.ver.outputs.v }}
+          path: |
+            desktop/out/*.exe
+
+      - name: Опубликовать в Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: Ежедневник ${{ steps.ver.outputs.v }}
+          files: desktop/out/*.exe
