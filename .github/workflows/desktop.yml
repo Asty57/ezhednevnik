@@ -42,7 +42,14 @@ jobs:
           path: |
             desktop/out/*.exe
 
-      - name: Удалить старые файлы без разрядности
+      - name: Убрать объединённые сборки (оставить только по разрядности)
+        shell: bash
+        run: |
+          V="${{ steps.ver.outputs.v }}"
+          rm -f "out/Ezhednevnik-Setup-$V.exe" "out/Ezhednevnik-$V-portable.exe" || true
+          ls -la out/*.exe
+
+      - name: Удалить старые файлы без разрядности из релиза
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -58,4 +65,6 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.v }}
           name: Ежедневник ${{ steps.ver.outputs.v }}
-          files: desktop/out/*.exe
+          files: |
+            desktop/out/*-x64.exe
+            desktop/out/*-ia32.exe
