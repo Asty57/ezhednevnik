@@ -26,12 +26,12 @@
     "win": {
       "icon": "icon.ico",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        { "target": "nsis", "arch": ["x64", "ia32"] },
+        { "target": "portable", "arch": ["x64", "ia32"] }
       ]
     },
     "nsis": {
-      "artifactName": "Ezhednevnik-Setup-${version}.exe",
+      "artifactName": "Ezhednevnik-Setup-${version}-${arch}.exe",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
@@ -40,7 +40,7 @@
       "shortcutName": "Ежедневник"
     },
     "portable": {
-      "artifactName": "Ezhednevnik-${version}-portable.exe"
+      "artifactName": "Ezhednevnik-${version}-portable-${arch}.exe"
     }
   }
 }
