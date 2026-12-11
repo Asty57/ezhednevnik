@@ -325,6 +325,10 @@
   .tabbtn{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 14px;font-size:15px;border-radius:12px;width:100%;margin-bottom:4px}
   .tabbtn.on{background:#f3f5f8}
   .tabbtn .ti{font-size:22px}
+  .jprev{border-collapse:collapse;width:100%;font-size:12px}
+  .jprev th,.jprev td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .jprev th{background:#f3f5f8;font-weight:700;font-size:11px;position:sticky;top:0}
+  .jprev td{white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -428,11 +432,11 @@ function renderMonth(){
     <div class="grp" style="margin-top:14px"><h3><span>Скачать за ${MONTHS[m].toLowerCase()}</span></h3>
       <div class="menu">
         <button class="save-btn" style="width:100%" onclick="exportMonth(${y},${m})">📊 Ежедневник (отчёт) — Word</button>
-        <button class="tbtn" style="width:100%;margin-top:8px" onclick="downloadPPR()">📄 Журнал ППР — авто (регламент за год)</button>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="downloadJournal('huawei')">📄 Журнал видеонаблюдения Huawei (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('huawei')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="downloadJournal('videohw')">📄 Журнал видеонаблюдения Honeywell (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('videohw')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="downloadJournal('skud')">📄 Журнал СКУД Honeywell (макс 50 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skud')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="downloadJournal('skudreg')">📄 Журнал СКУД — регламентные работы</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skudreg')">⚙️</button></div>
+        <button class="tbtn" style="width:100%;margin-top:8px" onclick="previewJournal('ppr')">📄 Журнал ППР — авто (регламент за год)</button>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('huawei')">📄 Журнал видеонаблюдения Huawei (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('huawei')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('videohw')">📄 Журнал видеонаблюдения Honeywell (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('videohw')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('skud')">📄 Журнал СКУД Honeywell (макс 50 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skud')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('skudreg')">📄 Журнал СКУД — регламентные работы</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skudreg')">⚙️</button></div>
       </div></div>
     <div class="grp"><h3><span>Акты АПС (Word)</span></h3>
       <div class="note">Зелёная кнопка — файл текущего месяца. Дата берётся из отметок дневника.</div>
@@ -1617,6 +1621,49 @@ async function downloadJournal(key){try{toast('Готовлю журнал…');
  for(let mo=0;mo<=now.getMonth();mo++){const dim=new Date(y,mo+1,0).getDate();for(let dn=1;dn<=dim;dn++){try{checkSet(y+'-'+pad2(mo+1)+'-'+pad2(dn));}catch(e){}dts.push(new Date(y,mo,dn));}}
  try{await loadDayMeta(dts);}catch(e){}
  const bytes=buildJournalFilled(key);await saveBytes(bytes,JRNL_NAME[key]);}catch(e){toast('Не удалось сформировать журнал');}}
+/* ===== Предпросмотр журнала в браузере (перед скачиванием) ===== */
+const JHEADERS={
+ huawei:['Дата','Вид технического обслуживания, ремонта.','Должность, подпись и ФИО сотрудника','Подпись ответственного'],
+ skud:['Дата','Вид технического обслуживания, ремонта.','Техническое состояние установки, ее частей.','Должность, подпись и ФИО сотрудника','Подпись ответственного'],
+ skudreg:['Дата','Вид технического обслуживания, ремонта, (описание видов работ)','Должность, подпись и ФИО сотрудника','Подпись ответственного'],
+ videohw:['Дата','Названия объекта','Вид технического обслуживания, ремонта.','Техническое состояние установки, ее частей.','Должность, подпись и ФИО сотрудника','Примечание'],
+ ppr:['№','Дата','Система','Объект','Перечень','Вид работ','ФИО исполнителя']
+};
+function journalPreviewData(key){
+  if(key==='ppr'){
+    const ents=pprEntriesYear(); const fio=(PROFILE&&PROFILE.name)||'';
+    const rows=ents.map((e,i)=>[String(i+1),e.date,e.sys,e.obj,'ТО','Техническое обслуживание согласно регламенту',fio]);
+    return {title:'Журнал ППР', headers:JHEADERS.ppr, rows};
+  }
+  const cfg=JCFG[key]; if(!cfg) return {title:'Журнал', headers:[], rows:[]};
+  const ents=journalEntriesYear(cfg.sys); const cap=cfg.perPage*cfg.maxPages; const use=ents.slice(0,cap);
+  let toC=0; const rows=use.map((e,i)=>{ const work=resolveWork(key,e,e.type==='zay'?0:toC++); return cfg.row(e,i,jrnlFio(e),work); });
+  return {title:(JRNL_NAME[key]||'Журнал').replace('.docx',''), headers:(JHEADERS[key]||[]), rows};
+}
+async function previewJournal(key){
+  try{
+    toast('Готовлю предпросмотр…');
+    const now=new Date(dayKToTime(dayKey())); const y=now.getFullYear(); const dts=[];
+    for(let mo=0;mo<=now.getMonth();mo++){const dim=new Date(y,mo+1,0).getDate();for(let dn=1;dn<=dim;dn++){try{checkSet(y+'-'+pad2(mo+1)+'-'+pad2(dn));}catch(e){}dts.push(new Date(y,mo,dn));}}
+    try{ await loadDayMeta(dts); }catch(e){}
+    state.jpKey=key; state.jpData=journalPreviewData(key);
+    location.hash='jprev';
+  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+}
+function renderJournalPreview(){
+  const d=state.jpData, key=state.jpKey; if(!d){ location.hash='month'; return; }
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+  const th=(d.headers||[]).map(h=>`<th>${esc(h)}</th>`).join('');
+  const tr=(d.rows&&d.rows.length) ? d.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')
+            : `<tr><td colspan="${(d.headers||[]).length||1}" style="text-align:center;color:var(--muted);padding:18px">Пока нет заполненных записей за год</td></tr>`;
+  const dl = key==='ppr' ? 'downloadPPR()' : ("downloadJournal('"+String(key).replace(/'/g,'')+"')");
+  app.innerHTML = `<div class="view">
+    <header><button class="icon-btn" onclick="history.back()">←</button><h1>${esc(d.title)}<div class="sub">Предпросмотр · заполнено записей: ${(d.rows||[]).length}</div></h1></header>
+    <div class="foot" style="margin-bottom:10px">Так журнал заполнится при скачивании. Таблицу можно прокрутить вбок. Кнопка «Скачать» — внизу.</div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="jprev"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>
+    <button class="save-btn" style="margin-top:14px" onclick="${dl}">⬇ Скачать .docx</button>
+  </div>`;
+}
 /* ===== Редактор автотекста (⚙️ у журнала) ===== */
 let _je=null;
 function jtplEscH(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -2680,6 +2727,7 @@ function route(keep){
   else if(h==='nar' && state.day) renderNar();
   else if(h==='plan' && state.day) renderPlan();
   else if(h==='notif') renderNotif();
+  else if(h==='jprev' && state.jpData) renderJournalPreview();
   else if(h==='item' && state.day && state.itemKey && state.mode) renderItem();
   else if(h==='week' && state.weekStart!==null) renderWeek();
   else if(h==='month') renderMonth();
