@@ -359,7 +359,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='11.12.2026 15:11 UTC';
+const BUILD='11.12.2026 15:16 UTC';
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const WD_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -481,9 +481,9 @@ function renderWeek(){
   let filled = 0;
   for(let k=0;k<5;k++){ const d = addDays(s,k); if(checkSet(d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())).size) filled++; }
   html += `<div class="wk-export">` + (filled===5
-    ? `<button onclick="exportWeek(${s.getTime()})">✅ Неделя заполнена — скачать Excel</button>`
+    ? `<button onclick="previewWeek(${s.getTime()})">✅ Неделя заполнена — скачать Excel</button>`
     : `<div class="prog">Заполнено <b>${filled} из 5</b> рабочих дней. Когда заполните все, появится кнопка скачивания отчёта.<div class="bar2"><i style="width:${filled*20}%"></i></div></div>
-       ${filled?`<button class="small" onclick="exportWeek(${s.getTime()})">Всё равно скачать Excel за неделю</button>`:''}`) + `</div></div>`;
+       ${filled?`<button class="small" onclick="previewWeek(${s.getTime()})">Всё равно скачать Excel за неделю</button>`:''}`) + `</div></div>`;
   app.innerHTML = html;
 }
 
@@ -1675,7 +1675,7 @@ function renderJournalPreview(){
     <header><button class="icon-btn" onclick="history.back()">←</button><h1>${esc(d.title)}<div class="sub">Предпросмотр · заполнено записей: ${(d.rows||[]).length}</div></h1></header>
     <div class="foot" style="margin-bottom:10px">Так журнал заполнится при скачивании. Таблицу можно прокрутить вбок. Кнопка «Скачать» — внизу.</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="jprev"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>
-    <button class="save-btn" style="margin-top:14px" onclick="${dl}">⬇ Скачать .docx</button>
+    <button class="save-btn" style="margin-top:14px" onclick="${dl}">⬇ ${esc(d.dlLabel||'Скачать .docx')}</button>
   </div>`;
 }
 async function previewReport(y,m){
@@ -1685,6 +1685,28 @@ async function previewReport(y,m){
     const r = await makeReportRange(dates, `за ${MONTHS[m].toLowerCase()} ${y} г.`);
     state.jpKey='report'; state.jpY=y; state.jpM=m;
     state.jpData={ title:`Ежедневник (отчёт) · ${MONTHS[m]} ${y}`, headers:r.head||[], rows:r.rows||[], dl:`exportMonth(${y},${m})` };
+    location.hash='jprev';
+  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+}
+async function previewWeek(ts){
+  try{
+    toast('Готовлю предпросмотр…');
+    const s=new Date(ts), dates=rng(0,6).map(i=>addDays(s,i)), e=dates[6];
+    const r=await makeReportRange(dates, `за неделю ${rangeText(s)} ${e.getFullYear()} г.`);
+    state.jpKey='week';
+    state.jpData={ title:`Отчёт за неделю · ${rangeText(s)} ${e.getFullYear()}`, headers:r.head||[], rows:r.rows||[], dl:`exportWeek(${ts})` };
+    location.hash='jprev';
+  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+}
+function previewNaryads(){
+  try{
+    const head=['№','Срок с','Срок по','Вид наряда','№ наряда','Система','Объекты','Исполнители','Инженер'];
+    const rows=[]; let n=0;
+    (typeof TASKS!=='undefined'?TASKS:[]).filter(t=> t && t.source!=='diary' && !t.noNaryad && (t.naryadType||t.naryad))
+      .sort((a,b)=>(a.from||'').localeCompare(b.from||''))
+      .forEach(t=>{ n++; rows.push([String(n),fmtDate(t.from),fmtDate(t.to),t.naryadType||'нету',t.naryad||'',t.system||'',taskObjs(t).join(', '),(t.assignees||[]).map(a=>a.name).join(', '),t.engineer||'']); });
+    state.jpKey='naryads';
+    state.jpData={ title:'Наряды', headers:head, rows, dl:'exportNaryads()', dlLabel:'Скачать .xlsx' };
     location.hash='jprev';
   }catch(e){ toast('Не удалось открыть предпросмотр'); }
 }
@@ -2670,7 +2692,7 @@ function renderProfile(){
       <div class="taskmeta">Логин: <b>${a.login||'—'}</b></div>
       <div class="taskmeta">Роль: <b>${rolesText(a)}</b></div></div>`;
   if(isAdmin()) html += `<button class="mbtn" onclick="location.hash='profile-users'"><span class="ic">👥</span><span class="t">Пользователи<span class="s">Аккаунты, роли, кто в сети</span></span><span class="arrow">›</span></button>`;
-  if(canAssign()) html += `<button class="mbtn" onclick="exportNaryads()"><span class="ic">📋</span><span class="t">Сохранить все наряды<span class="s">Выгрузить таблицу нарядов в Excel</span></span><span class="arrow">›</span></button>`;
+  if(canAssign()) html += `<button class="mbtn" onclick="previewNaryads()"><span class="ic">📋</span><span class="t">Сохранить все наряды<span class="s">Выгрузить таблицу нарядов в Excel</span></span><span class="arrow">›</span></button>`;
   if(canAssign()) html += `<button class="mbtn" onclick="location.hash='pctv'"><span class="ic">🎥</span><span class="t">Камеры ПКОП<span class="s">Изменить установки, камеры и IP</span></span><span class="arrow">›</span></button>`;
   if(isAdmin()) html += `<button class="mbtn" onclick="resetDiaryData()"><span class="ic">🗑</span><span class="t">Сбросить данные ежедневника<span class="s">Стереть отметки, наряды и задачи (ростер останется)</span></span><span class="arrow">›</span></button>`;
   // превью-переключатель роли (только во временной версии)
