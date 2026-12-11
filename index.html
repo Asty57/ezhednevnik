@@ -326,10 +326,22 @@
   .tabbtn{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:14px;padding:14px 14px;font-size:15px;border-radius:12px;width:100%;margin-bottom:4px}
   .tabbtn.on{background:#f3f5f8}
   .tabbtn .ti{font-size:22px}
-  .jprev{border-collapse:collapse;width:100%;font-size:12px}
-  .jprev th,.jprev td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-  .jprev th{background:#f3f5f8;font-weight:700;font-size:11px;position:sticky;top:0}
+  .jprev{border-collapse:collapse;width:100%;font-size:13px}
+  .jprev th,.jprev td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  .jprev th{background:#f3f5f8;font-weight:700;font-size:12px;position:sticky;top:0}
   .jprev td{white-space:pre-wrap}
+  /* Крупнее в браузере на широком экране */
+  @media (min-width:760px){
+    html{ zoom:1.22; }
+    .app{ max-width:700px; }
+    .jprev{ font-size:15px; }
+    .jprev th{ font-size:14px; }
+    .jprev th,.jprev td{ padding:10px 12px; }
+  }
+  @media (min-width:1300px){
+    html{ zoom:1.38; }
+    .app{ max-width:760px; }
+  }
 </style>
 </head>
 <body>
@@ -347,7 +359,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='11.12.2026 04:55 UTC';
+const BUILD='11.12.2026 15:11 UTC';
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const WD_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
