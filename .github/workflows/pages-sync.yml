@@ -1,0 +1,39 @@
+name: Обновить браузер-версию
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'web/index.html'
+      - '.github/workflows/pages-sync.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Публикация web/ в ветку gh-pages
+        run: |
+          cp web/index.html /tmp/index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout gh-pages
+          cp /tmp/index.html index.html
+          touch .nojekyll
+          git add index.html .nojekyll
+          if git diff --cached --quiet; then
+            echo "нет изменений"
+          else
+            git commit -m "Обновление браузер-версии"
+            git push origin gh-pages
+          fi
