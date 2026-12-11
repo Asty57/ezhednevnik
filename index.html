@@ -308,6 +308,7 @@
   .brand .gear{background:#f1f1f1;color:var(--ink)}
   .blogo{background:#fff;border:1px solid var(--line)}
   .export-btn{border-style:dashed}
+.menu-ver{margin-top:auto;padding:14px 20px 18px;font-size:11px;color:#9aa4b2;opacity:.85}
 </style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -346,6 +347,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
+const BUILD='11.12.2026 04:55 UTC';
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const WD_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -397,7 +399,7 @@ function renderYear(){
   html += `</div>`;
   if(today.getDate()<=7){
     const pm = new Date(today.getFullYear(), today.getMonth()-1, 1);
-    html = html.replace('<div class="months">', `<button class="report-banner" onclick="exportMonth(${pm.getFullYear()},${pm.getMonth()})"><b>📊 ${MONTHS[pm.getMonth()]} закончился</b><span>Скачайте отчёт со всеми галочками в Excel</span></button><div class="months">`);
+    html = html.replace('<div class="months">', `<button class="report-banner" onclick="previewReport(${pm.getFullYear()},${pm.getMonth()})"><b>📊 ${MONTHS[pm.getMonth()]} закончился</b><span>Скачайте отчёт со всеми галочками в Excel</span></button><div class="months">`);
   }
   if(state.year!==today.getFullYear()) html += `<button class="today-btn" onclick="goToday()">Вернуться к ${today.getFullYear()} году</button>`;
   html += `</div>`;
@@ -427,11 +429,11 @@ function renderMonth(){
       <div class="days">${cells}</div></button>`;
   });
   const curN=(m%3)+1;
-  const actBtns=[1,2,3].map(k=>{const cur=k===curN;return `<button class="tbtn" style="width:100%;${k>1?'margin-top:8px;':''}${cur?'background:#16a34a;border-color:#16a34a;color:#fff;':''}" onclick="downloadActs('m${k}')">${cur?'✅ ':'📄 '}Акты — Месяц ${k}${cur?' · сейчас':''}</button>`;}).join('');
+  const actBtns=[1,2,3].map(k=>{const cur=k===curN;return `<button class="tbtn" style="width:100%;${k>1?'margin-top:8px;':''}${cur?'background:#16a34a;border-color:#16a34a;color:#fff;':''}" onclick="previewActs('m${k}')">${cur?'✅ ':'📄 '}Акты — Месяц ${k}${cur?' · сейчас':''}</button>`;}).join('');
   html += `</div>
     <div class="grp" style="margin-top:14px"><h3><span>Скачать за ${MONTHS[m].toLowerCase()}</span></h3>
       <div class="menu">
-        <button class="save-btn" style="width:100%" onclick="exportMonth(${y},${m})">📊 Ежедневник (отчёт) — Word</button>
+        <button class="save-btn" style="width:100%" onclick="previewReport(${y},${m})">📊 Ежедневник (отчёт) — Word</button>
         <button class="tbtn" style="width:100%;margin-top:8px" onclick="previewJournal('ppr')">📄 Журнал ППР — авто (регламент за год)</button>
         <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('huawei')">📄 Журнал видеонаблюдения Huawei (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('huawei')">⚙️</button></div>
         <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('videohw')">📄 Журнал видеонаблюдения Honeywell (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('videohw')">⚙️</button></div>
@@ -968,7 +970,7 @@ function renderSub(){
       </div></div>`;
     if(state.sub==='aps'){
       const curN = (m%3)+1;  // текущий месяц → какой файл: 1/2/3
-      const actBtn = (k)=>{ const cur = k===curN; const grn = cur?'background:#16a34a;border-color:#16a34a;color:#fff;':''; return `<button class="tbtn" style="width:100%;${k>1?'margin-top:8px;':''}${grn}" onclick="downloadActs('m${k}')">${cur?'✅ ':'📄 '}Акты — Месяц ${k} (скачать)${cur?' · сейчас':''}</button>`; };
+      const actBtn = (k)=>{ const cur = k===curN; const grn = cur?'background:#16a34a;border-color:#16a34a;color:#fff;':''; return `<button class="tbtn" style="width:100%;${k>1?'margin-top:8px;':''}${grn}" onclick="previewActs('m${k}')">${cur?'✅ ':'📄 '}Акты — Месяц ${k} (скачать)${cur?' · сейчас':''}</button>`; };
       html += `<div class="grp"><h3><span>Акты АПС (Word)</span></h3>
         <div class="note">Сейчас ${MONTHS[m].toLowerCase()} — нужны <b>акты Месяц ${curN}</b> (зелёная кнопка). Дата в акте ставится только если объект отмечен в дневнике за этот месяц; не отмечен — число под актом остаётся пустым.</div>
         <div class="menu" style="margin-top:8px">
@@ -1389,7 +1391,7 @@ async function makeReportRange(dates, title){
   // данные журнала (без шапки) простыми строками — для Word
   const dataRows = log.slice(1).map(row => row.map(c => (c && typeof c==='object') ? c.v : c));
   const bytes = buildDocxReport('Отчет по выполненным работам ИСБ специалистами RichFit', JHEAD, dataRows, [6,12,38,16,30,14,24,12,14,20,16], 14);
-  return { bytes, total };
+  return { bytes, total, head:JHEAD, rows:dataRows };
 }
 async function saveReport(dates, title, filename){
   await dlReady;
@@ -1656,13 +1658,35 @@ function renderJournalPreview(){
   const th=(d.headers||[]).map(h=>`<th>${esc(h)}</th>`).join('');
   const tr=(d.rows&&d.rows.length) ? d.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')
             : `<tr><td colspan="${(d.headers||[]).length||1}" style="text-align:center;color:var(--muted);padding:18px">Пока нет заполненных записей за год</td></tr>`;
-  const dl = key==='ppr' ? 'downloadPPR()' : ("downloadJournal('"+String(key).replace(/'/g,'')+"')");
+  const dl = d.dl ? d.dl : (key==='ppr' ? 'downloadPPR()' : ("downloadJournal('"+String(key).replace(/'/g,'')+"')"));
   app.innerHTML = `<div class="view">
     <header><button class="icon-btn" onclick="history.back()">←</button><h1>${esc(d.title)}<div class="sub">Предпросмотр · заполнено записей: ${(d.rows||[]).length}</div></h1></header>
     <div class="foot" style="margin-bottom:10px">Так журнал заполнится при скачивании. Таблицу можно прокрутить вбок. Кнопка «Скачать» — внизу.</div>
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="jprev"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>
     <button class="save-btn" style="margin-top:14px" onclick="${dl}">⬇ Скачать .docx</button>
   </div>`;
+}
+async function previewReport(y,m){
+  try{
+    toast('Готовлю предпросмотр…');
+    const dates = rng(1,new Date(y,m+1,0).getDate()).map(d=>new Date(y,m,d));
+    const r = await makeReportRange(dates, `за ${MONTHS[m].toLowerCase()} ${y} г.`);
+    state.jpKey='report'; state.jpY=y; state.jpM=m;
+    state.jpData={ title:`Ежедневник (отчёт) · ${MONTHS[m]} ${y}`, headers:r.head||[], rows:r.rows||[], dl:`exportMonth(${y},${m})` };
+    location.hash='jprev';
+  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+}
+async function previewActs(mk){
+  try{
+    toast('Готовлю предпросмотр…');
+    const d=actCurDate(); const y=d.getFullYear(),m=d.getMonth(); const days=new Date(y,m+1,0).getDate();
+    for(let n=1;n<=days;n++){try{checkSet(`${y}-${pad2(m+1)}-${pad2(n)}`);}catch(e){}}
+    const reg=(ACT_OBJ[mk]||[]).filter(x=>x);
+    const rows=reg.map((rn,i)=>{ const dt=actDoneDate(rn); return [String(i+1), rn, dt?String(fmtActDate(dt)).trim():'— не отмечен —']; });
+    state.jpKey='acts';
+    state.jpData={ title:`Акты АПС · ${(typeof ACT_MONTHS!=='undefined'?ACT_MONTHS[mk]:mk)} (${MG_ACT[m]} ${y})`, headers:['№','Объект','Дата в акте'], rows, dl:`downloadActs('${mk}')` };
+    location.hash='jprev';
+  }catch(e){ toast('Не удалось открыть предпросмотр'); }
 }
 /* ===== Редактор автотекста (⚙️ у журнала) ===== */
 let _je=null;
@@ -2266,7 +2290,7 @@ function renderTabbar(){
   bar.innerHTML = tabOrder().map(t=>{ const m=TAB_META[t];
     const n = t==='tasks' ? myTaskCount() : 0;
     return `<button class="tabbtn${cur===t?' on':''}" onclick="goTab('${t}');closeMenu()"><span class="ti">${m.icon}${n?`<i class="badge">${n}</i>`:''}</span><span>${m.label}</span></button>`;
-  }).join('');
+  }).join('') + `<div class="menu-ver">Версия: ${BUILD}</div>`;
 }
 
 /* ---------- Вкладка: Задачи ---------- */
