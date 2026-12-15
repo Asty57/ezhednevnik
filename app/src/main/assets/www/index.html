@@ -1491,7 +1491,7 @@ function unzipEntries(buf){
 
 function docxTexts(b64){const u8=_b64u8(b64);const ents=unzipEntries(u8);const td=new TextDecoder('utf-8');return ents.map(e=>[e.name, td.decode(e.method===0?e.data:inflateRaw(e.data))]);}
 function fmtActDate(d){return '«'+d.getDate()+'» '+MG_ACT[d.getMonth()]+' '+d.getFullYear()+' ';}
-function actCurDate(){return new Date(dayKToTime(dayKey()));}
+function actCurDate(){return new Date();}
 function actDoneDate(regName){if(!regName)return null;const rk='reg|aps|АПС системы Болид|'+regName;const d=actCurDate();const y=d.getFullYear(),m=d.getMonth();const days=new Date(y,m+1,0).getDate();let found=null;for(let n=1;n<=days;n++){const set=CHECKS[`${y}-${pad2(m+1)}-${pad2(n)}`];if(set&&set.has(rk))found=new Date(y,m,n);}return found;}
 function buildActsBytes(mk){const PH='«___»____________20___ ';const texts=docxTexts(ACT_DOCX[mk]);const di=texts.findIndex(t=>t[0]==='word/document.xml');const parts=texts[di][1].split(PH);const reg=ACT_OBJ[mk]||[];let res=parts[0];for(let i=1;i<parts.length;i++){const rn=reg[i-1];const dt=rn?actDoneDate(rn):null;if(dt){res+=fmtActDate(dt)+parts[i];}else{res+=PH+parts[i];}}texts[di][1]=res;return zip(texts);}
 async function downloadActs(mk){try{toast('Готовлю акты…');const d=actCurDate();const y=d.getFullYear(),m=d.getMonth();const days=new Date(y,m+1,0).getDate();const dts=[];for(let n=1;n<=days;n++){dts.push(new Date(y,m,n));}try{await loadDayChecks(dts);}catch(e){}const bytes=buildActsBytes(mk);await saveBytes(bytes,'Акт АПС '+MG_ACT[m]+' '+y+'.docx');}catch(e){toast('Не удалось сформировать акты');}}
@@ -1515,7 +1515,7 @@ function zipBin(entries){const enc=new TextEncoder();const parts=[],cen=[];let o
 function pprRow(c){const W=[776,1622,1816,2795,2431,3425,1980];
  const cell=(w,txt)=>'<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="ru-RU"/></w:rPr></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="ru-RU"/></w:rPr><w:t xml:space="preserve">'+xesc(txt||'')+'</w:t></w:r></w:p></w:tc>';
  return '<w:tr><w:trPr><w:trHeight w:val="566"/></w:trPr>'+c.map((t,i)=>cell(W[i],t)).join('')+'</w:tr>';}
-function regEntriesYear(syskeys){const now=new Date(dayKToTime(dayKey()));const y=now.getFullYear();const ents=[];
+function regEntriesYear(syskeys){const now=new Date();const y=now.getFullYear();const ents=[];
  for(let mo=0;mo<=now.getMonth();mo++){const dim=new Date(y,mo+1,0).getDate();
   for(let dn=1;dn<=dim;dn++){const d=new Date(y,mo,dn);if(d.getTime()>now.getTime())break;
    let set;try{set=checkSet(y+'-'+pad2(mo+1)+'-'+pad2(dn));}catch(e){set=null;}
@@ -1559,7 +1559,7 @@ function resolveWork(key,e,toCount){ const cfg=jtplGet(key);
  const exp=[]; list.forEach(it=>{ const r=Math.max(1,parseInt(it.rep)||1); for(let j=0;j<r;j++) exp.push(it.text); });
  return jtplSubst(exp.length?exp[toCount%exp.length]:'',e); }
 /* записи журнала за год: регламент (ТО) + закрытые заявки (с комментарием) */
-function journalEntriesYear(syskeys){const now=new Date(dayKToTime(dayKey()));const y=now.getFullYear();const ents=[];
+function journalEntriesYear(syskeys){const now=new Date();const y=now.getFullYear();const ents=[];
  for(let mo=0;mo<=now.getMonth();mo++){const dim=new Date(y,mo+1,0).getDate();
   for(let dn=1;dn<=dim;dn++){const d=new Date(y,mo,dn);if(d.getTime()>now.getTime())break;
    const dk=y+'-'+pad2(mo+1)+'-'+pad2(dn);let set;try{set=checkSet(dk);}catch(e){set=null;}
@@ -1590,11 +1590,11 @@ function buildPprBytes(){const ents=pprEntriesYear();const fio=(PROFILE&&PROFILE
  let xml=_u8ToText(entries[di].bytes);
  xml=xml.replace(/(<w:tbl>[\s\S]*?<\/w:tr>)[\s\S]*?(<\/w:tbl>)/, function(mm,head,close){return head+rows+close;});
  entries[di].bytes=_textToU8(xml);return zipBin(entries);}
-async function downloadPPR(){try{toast('Готовлю журнал ППР…');const now=new Date(dayKToTime(dayKey()));const y=now.getFullYear();
+async function downloadPPR(){try{toast('Готовлю журнал ППР…');const now=new Date();const y=now.getFullYear();
  const dts=[];for(let mo=0;mo<=now.getMonth();mo++){const dim=new Date(y,mo+1,0).getDate();for(let dn=1;dn<=dim;dn++){dts.push(new Date(y,mo,dn));}}
  try{await loadDayChecks(dts);await loadDayMeta(dts);}catch(e){}
  const bytes=buildPprBytes();await saveBytes(bytes,'Журнал ППР '+y+'.docx');}catch(e){toast('Не удалось сформировать журнал ППР');}}
-async function downloadJournal(key){try{toast('Готовлю журнал…');const now=new Date(dayKToTime(dayKey()));const y=now.getFullYear();const dts=[];
+async function downloadJournal(key){try{toast('Готовлю журнал…');const now=new Date();const y=now.getFullYear();const dts=[];
  for(let mo=0;mo<=now.getMonth();mo++){const dim=new Date(y,mo+1,0).getDate();for(let dn=1;dn<=dim;dn++){dts.push(new Date(y,mo,dn));}}
  try{await loadDayChecks(dts);await loadDayMeta(dts);}catch(e){}
  const bytes=buildJournalFilled(key);await saveBytes(bytes,JRNL_NAME[key]);}catch(e){toast('Не удалось сформировать журнал');}}
