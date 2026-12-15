@@ -359,7 +359,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='11.12.2026 15:16 UTC';
+const BUILD='15.12.2026 04:04 UTC';
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const WD_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -446,11 +446,11 @@ function renderMonth(){
     <div class="grp" style="margin-top:14px"><h3><span>Скачать за ${MONTHS[m].toLowerCase()}</span></h3>
       <div class="menu">
         <button class="save-btn" style="width:100%" onclick="previewReport(${y},${m})">📊 Ежедневник (отчёт) — Word</button>
-        <button class="tbtn" style="width:100%;margin-top:8px" onclick="previewJournal('ppr')">📄 Журнал ППР — авто (регламент за год)</button>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('huawei')">📄 Журнал видеонаблюдения Huawei (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('huawei')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('videohw')">📄 Журнал видеонаблюдения Honeywell (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('videohw')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('skud')">📄 Журнал СКУД Honeywell (макс 50 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skud')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="flex:1" onclick="previewJournal('skudreg')">📄 Журнал СКУД — регламентные работы</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skudreg')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('ppr')}<button class="tbtn" style="flex:1" onclick="previewJournal('ppr')">📄 Журнал ППР (регламент за год)</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('huawei')}<button class="tbtn" style="flex:1" onclick="previewJournal('huawei')">📄 Журнал видеонаблюдения Huawei (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('huawei')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('videohw')}<button class="tbtn" style="flex:1" onclick="previewJournal('videohw')">📄 Журнал видеонаблюдения Honeywell (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('videohw')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('skud')}<button class="tbtn" style="flex:1" onclick="previewJournal('skud')">📄 Журнал СКУД Honeywell (макс 50 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skud')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('skudreg')}<button class="tbtn" style="flex:1" onclick="previewJournal('skudreg')">📄 Журнал СКУД — регламентные работы</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skudreg')">⚙️</button></div>
       </div></div>
     <div class="grp"><h3><span>Акты АПС (Word)</span></h3>
       <div class="note">Зелёная кнопка — файл текущего месяца. Дата берётся из отметок дневника.</div>
@@ -1590,6 +1590,11 @@ let _jtplT=null;
 function saveJtpl(){ try{localStorage.setItem('jtpl',JSON.stringify(JTPL));}catch(e){} clearTimeout(_jtplT); _jtplT=setTimeout(async()=>{ await dbReady; if(DB){ try{ await DB.collection('data/users/'+UID).doc('jtpl').set({map:JTPL}); }catch(e){} } },600); }
 async function loadJtplRemote(){ await dbReady; if(!DB) return; try{ const r=await DB.collection('data/users/'+UID).doc('jtpl').get(); const dr=r&&typeof r.data==='function'?r.data():r; if(dr&&dr.map&&typeof dr.map==='object'){ JTPL={...dr.map}; try{localStorage.setItem('jtpl',JSON.stringify(JTPL));}catch(e){} } }catch(e){} }
 try{ const _jt=localStorage.getItem('jtpl'); if(_jt) JTPL=JSON.parse(_jt)||{}; }catch(e){}
+/* Автозаполнение журналов: ✓ — заполняется из дневника, ✗ — скачивается пустым */
+let JAUTO={}; try{ const _ja=localStorage.getItem('jauto'); if(_ja) JAUTO=JSON.parse(_ja)||{}; }catch(e){}
+function jAutoGet(k){ return JAUTO[k]!==false; }
+function jAutoToggle(k){ JAUTO[k]=!jAutoGet(k); try{localStorage.setItem('jauto',JSON.stringify(JAUTO));}catch(e){} try{toast(jAutoGet(k)?'Автозаполнение включено':'Автозаполнение выключено — журнал будет пустым');}catch(e){} try{renderMonth();}catch(e){} }
+function jAutoBtn(k){ const on=jAutoGet(k); return `<button class="tbtn" style="width:46px;flex:0 0 auto;${on?'background:#16a34a;border-color:#16a34a':'background:#dc2626;border-color:#dc2626'};color:#fff;font-weight:700;font-size:18px" title="${on?'Автозаполнение включено — нажмите, чтобы журнал скачивался пустым':'Журнал скачивается пустым — нажмите, чтобы включить автозаполнение'}" onclick="jAutoToggle('${k}')">${on?'✓':'✗'}</button>`; }
 function jtplSubst(txt,e){ let s=String(txt||''); s=s.replace(/\(объект\)/g,e.obj||'').replace(/\(комментарий\)/g,e.comment||''); s=s.replace(/[\s:–—-]+$/,'').trim(); return s; }
 function resolveWork(key,e,toCount){ const cfg=jtplGet(key);
  if(e.type==='zay'){ const z=jtplSubst(cfg.zay||'',e); return z||'Неисправность или заявка'; }
@@ -1612,7 +1617,7 @@ function jrnlPerson(name){ const n=String(name||'').trim(); if(!n) return ''; co
 function jrnlFio(e){ const ws=(e&&e.workers&&e.workers.length)?e.workers:null;
  if(ws) return ws.map(jrnlPerson).filter(Boolean).join('\n');
  const pr=PROFILE; if(!pr) return ''; const role=(rolesOf(pr)[0])||''; return role?(role+'\n'+(pr.name||'')):(pr.name||''); }
-function buildJournalFilled(key){const cfg=JCFG[key];const ents=journalEntriesYear(cfg.sys);
+function buildJournalFilled(key){const cfg=JCFG[key];const ents=jAutoGet(key)?journalEntriesYear(cfg.sys):[];
  const cap=cfg.perPage*cfg.maxPages;const use=ents.slice(0,cap);let toC=0;
  let rows=use.map((e,i)=>{const work=resolveWork(key,e,e.type==='zay'?0:toC++);return jrnlRow(cfg.W,cfg.row(e,i,jrnlFio(e),work));}).join('');
  const n=use.length;const target=Math.max(cfg.perPage,Math.ceil(n/cfg.perPage)*cfg.perPage);
@@ -1621,7 +1626,7 @@ function buildJournalFilled(key){const cfg=JCFG[key];const ents=journalEntriesYe
  let xml=_u8ToText(entries[di].bytes);
  xml=xml.replace(/(<w:tbl>[\s\S]*?<\/w:tr>)[\s\S]*?(<\/w:tbl>)/, function(mm,head,close){return head+rows+close;});
  entries[di].bytes=_textToU8(xml);return zipBin(entries);}
-function buildPprBytes(){const ents=pprEntriesYear();const fio=(PROFILE&&PROFILE.name)||'';
+function buildPprBytes(){const ents=jAutoGet('ppr')?pprEntriesYear():[];const fio=(PROFILE&&PROFILE.name)||'';
  let rows=ents.map((e,i)=>pprRow([String(i+1),e.date,e.sys,e.obj,'ТО','Техническое обслуживание согласно регламенту',fio])).join('');
  for(let i=ents.length;i<12;i++)rows+=pprRow([String(i+1),'','','','','','']);
  const entries=unzipAll(JRNL.ppr);const di=entries.findIndex(e=>e.name==='word/document.xml');
@@ -1645,14 +1650,14 @@ const JHEADERS={
 };
 function journalPreviewData(key){
   if(key==='ppr'){
-    const ents=pprEntriesYear(); const fio=(PROFILE&&PROFILE.name)||'';
+    const ents=jAutoGet('ppr')?pprEntriesYear():[]; const fio=(PROFILE&&PROFILE.name)||'';
     const rows=ents.map((e,i)=>[String(i+1),e.date,e.sys,e.obj,'ТО','Техническое обслуживание согласно регламенту',fio]);
-    return {title:'Журнал ППР', headers:JHEADERS.ppr, rows};
+    return {title:'Журнал ППР', headers:JHEADERS.ppr, rows, manual:!jAutoGet('ppr')};
   }
   const cfg=JCFG[key]; if(!cfg) return {title:'Журнал', headers:[], rows:[]};
-  const ents=journalEntriesYear(cfg.sys); const cap=cfg.perPage*cfg.maxPages; const use=ents.slice(0,cap);
+  const ents=jAutoGet(key)?journalEntriesYear(cfg.sys):[]; const cap=cfg.perPage*cfg.maxPages; const use=ents.slice(0,cap);
   let toC=0; const rows=use.map((e,i)=>{ const work=resolveWork(key,e,e.type==='zay'?0:toC++); return cfg.row(e,i,jrnlFio(e),work); });
-  return {title:(JRNL_NAME[key]||'Журнал').replace('.docx',''), headers:(JHEADERS[key]||[]), rows};
+  return {title:(JRNL_NAME[key]||'Журнал').replace('.docx',''), headers:(JHEADERS[key]||[]), rows, manual:!jAutoGet(key)};
 }
 async function previewJournal(key){
   try{
@@ -1673,7 +1678,7 @@ function renderJournalPreview(){
   const dl = d.dl ? d.dl : (key==='ppr' ? 'downloadPPR()' : ("downloadJournal('"+String(key).replace(/'/g,'')+"')"));
   app.innerHTML = `<div class="view">
     <header><button class="icon-btn" onclick="history.back()">←</button><h1>${esc(d.title)}<div class="sub">Предпросмотр · заполнено записей: ${(d.rows||[]).length}</div></h1></header>
-    <div class="foot" style="margin-bottom:10px">Так журнал заполнится при скачивании. Таблицу можно прокрутить вбок. Кнопка «Скачать» — внизу.</div>
+    ${d.manual?'<div class="foot" style="margin-bottom:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px">✗ Автозаполнение выключено — журнал скачается пустым, для заполнения вручную.</div>':'<div class="foot" style="margin-bottom:10px">Так журнал заполнится при скачивании. Таблицу можно прокрутить вбок. Кнопка «Скачать» — внизу.</div>'}
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table class="jprev"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>
     <button class="save-btn" style="margin-top:14px" onclick="${dl}">⬇ ${esc(d.dlLabel||'Скачать .docx')}</button>
   </div>`;
