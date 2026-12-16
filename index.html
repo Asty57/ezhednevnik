@@ -360,7 +360,8 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='15.12.2026 04:47 UTC';
+const BUILD='16.12.2026 14:25 UTC';
+(function(){try{if(location.hostname.indexOf('github.io')<0)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){if(v&&v.build&&v.build!==BUILD){var k='vr_'+v.build;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v.build));}}}).catch(function(){});}catch(e){}})();
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const WD_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
