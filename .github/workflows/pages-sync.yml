@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'web/index.html'
+      - 'web/version.json'
       - '.github/workflows/pages-sync.yml'
   workflow_dispatch:
 
@@ -25,12 +26,14 @@ jobs:
       - name: Публикация web/ в ветку gh-pages
         run: |
           cp web/index.html /tmp/index.html
+          cp web/version.json /tmp/version.json
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout gh-pages
           cp /tmp/index.html index.html
+          cp /tmp/version.json version.json
           touch .nojekyll
-          git add index.html .nojekyll
+          git add index.html version.json .nojekyll
           if git diff --cached --quiet; then
             echo "нет изменений"
           else
