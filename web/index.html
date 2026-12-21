@@ -365,7 +365,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='21.12.2026 11:11 UTC';
+const BUILD='21.12.2026 11:20 UTC';
 (function(){try{if(location.hostname.indexOf('github.io')<0)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){if(v&&v.build&&v.build!==BUILD){var k='vr_'+v.build;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v.build));}}}).catch(function(){});}catch(e){}})();
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -2396,13 +2396,15 @@ function taskObjs(t){ return (t.objects&&t.objects.length)?t.objects:(t.object?[
 function objLine(t,opt){ opt=opt||{}; const o=taskObjs(t); const sk=SYS_KEY[t.system];
   const lbl = x => { const m=(x||'').match(/^Камера № (\d+)$/); let c=(m&&CAM_LABELS[+m[1]])?` (${CAM_LABELS[+m[1]]})`:''; if(!c && typeof PCTV_IP!=='undefined' && PCTV_IP[x]) c=` · ${PCTV_IP[x]}`; const pg=pctvGroup(x); if(pg) return `${pg} — ${x}${c}`; const g=(t.kind==='zay')?groupForObj(sk,x):''; return `${x}${c}${g?` · ${g}`:''}`; };
   const L='Объект'+(o.length>1?'ы ('+o.length+')':''); const lb=opt.u?('<u>'+L+'</u>'):L;
-  return `<div class="taskmeta"${opt.big?' style="font-size:17px"':''}>${lb}: <b>${o.map(lbl).join(', ')||'—'}</b></div>`; }
+  const vals=o.map(lbl).join(', ')||'—'; const vb=opt.uv?('<u>'+vals+'</u>'):vals;
+  return `<div class="taskmeta"${opt.big?' style="font-size:17px"':''}>${lb}: <b>${vb}</b></div>`; }
 function fmtDate(iso){ if(!iso) return ''; const p=iso.split('-'); return p.length===3 ? `${p[2]}.${p[1]}.${p[0]}` : iso; }
 function taskNote(t){ let a=[]; if(t.from||t.to) a.push('Срок: '+(t.from?fmtDate(t.from):'…')+' — '+(t.to?fmtDate(t.to):'…')); if(t.extendedTo) a.push('продлено до '+fmtDate(t.extendedTo)); return a.join('; '); }
+function taskTint(t){ return (t&&t.kind==='zay') ? 'background:#fdeeee;border:1px solid #f2caca' : 'background:#eef8f1;border:1px solid #cde8d6'; }
 function taskCard(t){
   if(t.source==='diary'){
     const resp=(t.assignees||[]).map(a=>`<div class="respline"><span>${a.name}</span><span class="st st-done">Выполнено</span></div>`).join('');
-    return `<div class="grp taskcard"><div class="diarytag">🗓 Из ежедневника · ${t.day?t.day.split('-').reverse().join('.'):''}</div>
+    return `<div class="grp taskcard" style="${taskTint(t)}"><div class="diarytag">🗓 Из ежедневника · ${t.day?t.day.split('-').reverse().join('.'):''}</div>
       <div class="tasktitle">${taskTitle(t)}</div>
       ${objLine(t)}
       <div class="taskmeta">Система: <b>${t.system}</b></div>
@@ -2436,7 +2438,7 @@ function taskCard(t){
          ${reasonBox}
          <button class="save-btn" style="margin-top:8px" onclick="finishTask('${t.id}')">Завершить — внести в ежедневник</button>`;
     const crew = `<div class="taskmeta" onclick="toggleCrewViewed('${t.id}')" style="cursor:pointer;user-select:none;margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;${t.crewViewed?'color:#2f8a4e;font-weight:700':'color:var(--muted)'}"><span>Все исполнители ознакомлены</span><span style="font-size:18px;flex:0 0 auto">${t.crewViewed?'☑':'☐'}</span></div>`;
-    return `<div class="grp taskcard${t.closed?' closed':''}">${info}
+    return `<div class="grp taskcard${t.closed?' closed':''}" style="${taskTint(t)}">${info}
       ${boss}
       ${crew}
       <div class="resp"><div class="resphead">Ответы (нажмите статус, чтобы изменить):</div>${resp||'—'}</div>
@@ -2448,24 +2450,24 @@ function taskCard(t){
   if(hasRole('Начальник')){
     const resp = (t.assignees||[]).map(a=>{ const st=statusOf(t,a);
       return `<div class="respline"><span>${a.name}</span><span class="st st-${st}">${stName(st)}</span></div>`; }).join('');
-    return `<div class="grp taskcard${t.closed?' closed':''}">${info}
+    return `<div class="grp taskcard${t.closed?' closed':''}" style="${taskTint(t)}">${info}
       <div class="resp"><div class="resphead">Ответы:</div>${resp||'—'}</div>
       ${t.closed?'<div class="closedtag">✔ Внесено в ежедневник</div>':''}</div>`;
   }
   // Сотрудник — две эмодзи
   const my = (t.status&&t.status[PROFILE.login||PROFILE.name]) || 'new';
-  const empReason = (t.kind==='zay'&&(t.reasonFinal||t.reason)) ? `<div class="taskmeta" style="font-size:17px"><u>Причина</u>: <b>${xesc(t.reasonFinal||t.reason)}</b></div>` : '';
+  const empReason = (t.kind==='zay'&&(t.reasonFinal||t.reason)) ? `<div class="taskmeta" style="font-size:17px"><u>Причина</u>: <b><u>${xesc(t.reasonFinal||t.reason)}</u></b></div>` : '';
   const infoEmp = `<div class="tasktitle">${taskTitle(t)}</div>
     ${isPlanned(t)?`<div class="taskmeta" style="color:#2563eb;font-weight:700">📌 Запланированная задача — с ${fmtDate(t.from)}</div>`:''}
-    ${objLine(t,{big:t.kind==='zay',u:true})}
+    ${objLine(t,{big:t.kind==='zay',u:true,uv:true})}
     <div class="taskmeta">Система: <b>${t.system}</b></div>
     ${nar}
     ${empReason}
     ${period}
     <div class="taskmeta">Исполнители: ${(t.assignees||[]).map(a=>a.name).join(', ')||'—'}</div>
-    <div class="taskmeta"><u><b>Инженер</b></u>: <b>${t.engineer}</b></div>
+    <div class="taskmeta"><u><b>Инженер</b></u>: <b><u>${t.engineer}</u></b></div>
     ${ext}`;
-  return `<div class="grp taskcard${t.closed?' closed':''}">
+  return `<div class="grp taskcard${t.closed?' closed':''}" style="${taskTint(t)}">
     <div class="taskrow"><div class="taskinfo">${infoEmp}</div>
       <div class="taskacts">
         <div class="emojiwrap"><button class="emoji${my==='done'?' on done':''}" onclick="setTaskStatus('${t.id}','done')" aria-label="Готово">✅</button><span class="cap">готово</span></div>
