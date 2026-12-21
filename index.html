@@ -53,13 +53,13 @@
   .week .label b{color:var(--accent)}
   .week .days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-weight:600;gap:2px}
   .week .days span{padding:3px 1px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
-  .week .days .dn{font-size:16px;width:26px;height:26px;line-height:26px;border-radius:8px;flex:0 0 auto}
+  .week .days .dn{font-size:18px;width:28px;height:28px;line-height:28px;border-radius:8px;flex:0 0 auto}
   .week .days span.out .dn{color:#c3ccd8}
   .week .days span.t .dn{background:var(--accent);color:#fff}
-  .week .days .dmk{display:flex;flex-direction:column;gap:1px;width:100%;line-height:1.05}
-  .week .days .dmk i{font-style:normal;font-size:8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-  .week .days .dmk i.r{color:#15803d}
-  .week .days .dmk i.z{color:#dc2626}
+  .week .days .dmk{display:flex;flex-direction:column;gap:2px;width:100%;line-height:1.1}
+  .week .days .dmk i{font-style:normal;font-size:8.5px;font-weight:700;border-radius:6px;padding:1px 3px;white-space:normal;word-break:break-word;text-align:center}
+  .week .days .dmk i.r{color:#15803d;background:#e7f6ec;border:1px solid #bfe6cc}
+  .week .days .dmk i.z{color:#b91c1c;background:#fdeaea;border:1px solid #f4c3c3}
   .week.current{border-color:var(--accent)}
 
   /* Page 3: days */
@@ -365,7 +365,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='21.12.2026 10:36 UTC';
+const BUILD='21.12.2026 11:11 UTC';
 (function(){try{if(location.hostname.indexOf('github.io')<0)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){if(v&&v.build&&v.build!==BUILD){var k='vr_'+v.build;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v.build));}}}).catch(function(){});}catch(e){}})();
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -430,13 +430,13 @@ function monthDayMark(d,m){
   if(d.getMonth()!==m) return '';
   const k=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
   const set=CHECKS[k]; if(!set||!set.size) return '';
-  const SS={aps:'АПС',aos:'АОС',video:'Видео',ggs:'ГГС',skud:'СКУД'};
+  const SS={aps:'АПС',aos:'АОС',video:'Вид.',ggs:'ГГС',skud:'СКУД'};
   const reg=[...set].filter(x=>x.split('|')[0]==='reg');
   const zay=[...set].filter(x=>x.split('|')[0]==='zay');
   const sysOf=a=>[...new Set(a.map(x=>SS[x.split('|')[1]]||x.split('|')[1]))].join(',');
   let h='';
-  if(reg.length) h+=`<i class="r" title="Регламент">\ud83d\udccb${sysOf(reg)} ${reg.length}</i>`;
-  if(zay.length) h+=`<i class="z" title="Заявки">\ud83d\udcdd${sysOf(zay)} ${zay.length}</i>`;
+  if(reg.length) h+=`<i class="r" title="Регламент">${sysOf(reg)}-${reg.length}</i>`;
+  if(zay.length) h+=`<i class="z" title="Заявки">${sysOf(zay)}-${zay.length}</i>`;
   return h?`<span class="dmk">${h}</span>`:'';
 }
 function renderMonth(skipLoad){
@@ -2435,7 +2435,7 @@ function taskCard(t){
       : `<div class="extrow"><input type="date" id="ext_${t.id}" class="naryad" value="${t.extendedTo||''}"><button class="tbtn" onclick="extendTask('${t.id}')">⏱ Продлить</button></div>
          ${reasonBox}
          <button class="save-btn" style="margin-top:8px" onclick="finishTask('${t.id}')">Завершить — внести в ежедневник</button>`;
-    const crew = `<div class="taskmeta" onclick="toggleCrewViewed('${t.id}')" style="cursor:pointer;user-select:none;margin-top:4px;text-align:right;${t.crewViewed?'color:#2f8a4e;font-weight:700':'color:var(--muted)'}">${t.crewViewed?'☑':'☐'} Все исполнители ознакомлены</div>`;
+    const crew = `<div class="taskmeta" onclick="toggleCrewViewed('${t.id}')" style="cursor:pointer;user-select:none;margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;${t.crewViewed?'color:#2f8a4e;font-weight:700':'color:var(--muted)'}"><span>Все исполнители ознакомлены</span><span style="font-size:18px;flex:0 0 auto">${t.crewViewed?'☑':'☐'}</span></div>`;
     return `<div class="grp taskcard${t.closed?' closed':''}">${info}
       ${boss}
       ${crew}
