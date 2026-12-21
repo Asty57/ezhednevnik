@@ -365,7 +365,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='21.12.2026 11:20 UTC';
+const BUILD='21.12.2026 11:31 UTC';
 (function(){try{if(location.hostname.indexOf('github.io')<0)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){if(v&&v.build&&v.build!==BUILD){var k='vr_'+v.build;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v.build));}}}).catch(function(){});}catch(e){}})();
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -1681,18 +1681,25 @@ function journalPreviewData(key){
   let toC=0; const rows=use.map((e,i)=>{ const work=resolveWork(key,e,e.type==='zay'?0:toC++); return cfg.row(e,i,jrnlFio(e),work); });
   return {title:(JRNL_NAME[key]||'Журнал').replace('.docx',''), headers:(JHEADERS[key]||[]), rows, manual:!jAutoGet(key)};
 }
+function jpOpen(title, extra){ state.jpData=Object.assign({loading:true, title:title}, extra||{}); if(location.hash.slice(1)!=='jprev') location.hash='jprev'; try{ renderJournalPreview(); }catch(e){} }
+function jpError(){ try{ state.jpData={error:true}; if(location.hash.slice(1)!=='jprev') location.hash='jprev'; renderJournalPreview(); }catch(e){} }
 async function previewJournal(key){
   try{
-    toast('Готовлю предпросмотр…');
+    state.jpKey=key;
+    const ttl=(key==='ppr'?'Журнал ППР':String(JRNL_NAME[key]||'Журнал').replace('.docx',''));
+    jpOpen(ttl, {dl:(key==='ppr'?'downloadPPR()':("downloadJournal('"+String(key).replace(/'/g,'')+"')"))});
     const now=new Date(); const y=now.getFullYear(); const dts=[];
     for(let mo=0;mo<=now.getMonth();mo++){const dim=new Date(y,mo+1,0).getDate();for(let dn=1;dn<=dim;dn++){dts.push(new Date(y,mo,dn));}}
-    try{ await loadDayChecks(dts); await loadDayMeta(dts); }catch(e){}
-    state.jpKey=key; state.jpData=journalPreviewData(key);
-    location.hash='jprev';
-  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+    try{ await Promise.race([(async()=>{ await loadDayChecks(dts); await loadDayMeta(dts); })(), new Promise(r=>setTimeout(r,10000))]); }catch(e){}
+    if(state.jpKey!==key || location.hash.slice(1)!=='jprev') return;
+    state.jpData=journalPreviewData(key);
+    try{ renderJournalPreview(); }catch(e){}
+  }catch(e){ jpError(); }
 }
 function renderJournalPreview(){
   const d=state.jpData, key=state.jpKey; if(!d){ location.hash='month'; return; }
+  if(d.loading){ app.innerHTML = `<div class="view"><header><button class="icon-btn" onclick="history.back()">←</button><h1>${String(d.title||'Предпросмотр')}<div class="sub">Готовлю предпросмотр…</div></h1></header><div class="grp" style="text-align:center;padding:36px;color:var(--muted)">⏳ Загрузка данных…</div></div>`; return; }
+  if(d.error){ app.innerHTML = `<div class="view"><header><button class="icon-btn" onclick="history.back()">←</button><h1>Предпросмотр<div class="sub">Ошибка</div></h1></header><div class="grp" style="text-align:center;padding:36px;color:var(--muted)">Не удалось открыть предпросмотр.<br>Попробуйте ещё раз.</div></div>`; return; }
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
   const th=(d.headers||[]).map(h=>`<th>${esc(h)}</th>`).join('');
   const tr=(d.rows&&d.rows.length) ? d.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')
@@ -1708,23 +1715,25 @@ function renderJournalPreview(){
 }
 async function previewReport(y,m){
   try{
-    toast('Готовлю предпросмотр…');
+    state.jpKey='report'; state.jpY=y; state.jpM=m;
+    jpOpen(`Ежедневник (отчёт) · ${MONTHS[m]} ${y}`, {dl:`exportMonth(${y},${m})`});
     const dates = rng(1,new Date(y,m+1,0).getDate()).map(d=>new Date(y,m,d));
     const r = await makeReportRange(dates, `за ${MONTHS[m].toLowerCase()} ${y} г.`);
-    state.jpKey='report'; state.jpY=y; state.jpM=m;
+    if(state.jpKey!=='report' || location.hash.slice(1)!=='jprev') return;
     state.jpData={ title:`Ежедневник (отчёт) · ${MONTHS[m]} ${y}`, headers:r.head||[], rows:r.rows||[], dl:`exportMonth(${y},${m})` };
-    location.hash='jprev';
-  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+    try{ renderJournalPreview(); }catch(e){}
+  }catch(e){ jpError(); }
 }
 async function previewWeek(ts){
   try{
-    toast('Готовлю предпросмотр…');
     const s=new Date(ts), dates=rng(0,6).map(i=>addDays(s,i)), e=dates[6];
-    const r=await makeReportRange(dates, `за неделю ${rangeText(s)} ${e.getFullYear()} г.`);
     state.jpKey='week';
+    jpOpen(`Отчёт за неделю · ${rangeText(s)} ${e.getFullYear()}`, {dl:`exportWeek(${ts})`});
+    const r=await makeReportRange(dates, `за неделю ${rangeText(s)} ${e.getFullYear()} г.`);
+    if(state.jpKey!=='week' || location.hash.slice(1)!=='jprev') return;
     state.jpData={ title:`Отчёт за неделю · ${rangeText(s)} ${e.getFullYear()}`, headers:r.head||[], rows:r.rows||[], dl:`exportWeek(${ts})` };
-    location.hash='jprev';
-  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+    try{ renderJournalPreview(); }catch(e){}
+  }catch(e){ jpError(); }
 }
 function previewNaryads(){
   try{
@@ -1735,21 +1744,23 @@ function previewNaryads(){
       .forEach(t=>{ n++; rows.push([String(n),fmtDate(t.from),fmtDate(t.to),t.naryadType||'нету',t.naryad||'',t.system||'',taskObjs(t).join(', '),(t.assignees||[]).map(a=>a.name).join(', '),t.engineer||'']); });
     state.jpKey='naryads';
     state.jpData={ title:'Наряды', headers:head, rows, dl:'exportNaryads()', dlLabel:'Скачать .xlsx' };
-    location.hash='jprev';
-  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+    if(location.hash.slice(1)!=='jprev') location.hash='jprev';
+    try{ renderJournalPreview(); }catch(e){}
+  }catch(e){ jpError(); }
 }
 async function previewActs(mk){
   try{
-    toast('Готовлю предпросмотр…');
     const d=actCurDate(); const y=d.getFullYear(),m=d.getMonth(); const days=new Date(y,m+1,0).getDate(); const dts=[];
+    state.jpKey='acts';
+    jpOpen(`Акты АПС · ${(typeof ACT_MONTHS!=='undefined'?ACT_MONTHS[mk]:mk)} (${MG_ACT[m]} ${y})`, {dl:`downloadActs('${mk}')`});
     for(let n=1;n<=days;n++){dts.push(new Date(y,m,n));}
-    try{await loadDayChecks(dts);}catch(e){}
+    try{ await Promise.race([loadDayChecks(dts), new Promise(r=>setTimeout(r,10000))]); }catch(e){}
+    if(state.jpKey!=='acts' || location.hash.slice(1)!=='jprev') return;
     const reg=(ACT_OBJ[mk]||[]).filter(x=>x);
     const rows=reg.map((rn,i)=>{ const dt=actDoneDate(rn); return [String(i+1), rn, dt?String(fmtActDate(dt)).trim():'— не отмечен —']; });
-    state.jpKey='acts';
     state.jpData={ title:`Акты АПС · ${(typeof ACT_MONTHS!=='undefined'?ACT_MONTHS[mk]:mk)} (${MG_ACT[m]} ${y})`, headers:['№','Объект','Дата в акте'], rows, dl:`downloadActs('${mk}')` };
-    location.hash='jprev';
-  }catch(e){ toast('Не удалось открыть предпросмотр'); }
+    try{ renderJournalPreview(); }catch(e){}
+  }catch(e){ jpError(); }
 }
 /* ===== Редактор автотекста (⚙️ у журнала) ===== */
 let _je=null;
