@@ -57,7 +57,7 @@
   .week .days span.out .dn{color:#c3ccd8}
   .week .days span.t .dn{background:var(--accent);color:#fff}
   .week .days .dmk{display:flex;flex-direction:column;gap:2px;width:100%;line-height:1.1}
-  .week .days .dmk i{font-style:normal;font-size:8.5px;font-weight:700;border-radius:6px;padding:1px 3px;white-space:normal;word-break:break-word;text-align:center}
+  .week .days .dmk i{font-style:normal;font-size:8.5px;font-weight:700;border-radius:6px;padding:1px 4px;white-space:nowrap;text-align:center}
   .week .days .dmk i.r{color:#15803d;background:#e7f6ec;border:1px solid #bfe6cc}
   .week .days .dmk i.z{color:#b91c1c;background:#fdeaea;border:1px solid #f4c3c3}
   .week.current{border-color:var(--accent)}
@@ -365,7 +365,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='21.12.2026 11:31 UTC';
+const BUILD='21.12.2026 11:33 UTC';
 (function(){try{if(location.hostname.indexOf('github.io')<0)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){if(v&&v.build&&v.build!==BUILD){var k='vr_'+v.build;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v.build));}}}).catch(function(){});}catch(e){}})();
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -431,12 +431,11 @@ function monthDayMark(d,m){
   const k=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
   const set=CHECKS[k]; if(!set||!set.size) return '';
   const SS={aps:'АПС',aos:'АОС',video:'Вид.',ggs:'ГГС',skud:'СКУД'};
-  const reg=[...set].filter(x=>x.split('|')[0]==='reg');
-  const zay=[...set].filter(x=>x.split('|')[0]==='zay');
-  const sysOf=a=>[...new Set(a.map(x=>SS[x.split('|')[1]]||x.split('|')[1]))].join(',');
+  const reg={}, zay={};
+  [...set].forEach(x=>{ const p=x.split('|'); const sys=SS[p[1]]||p[1]; if(p[0]==='reg') reg[sys]=(reg[sys]||0)+1; else if(p[0]==='zay') zay[sys]=(zay[sys]||0)+1; });
   let h='';
-  if(reg.length) h+=`<i class="r" title="Регламент">${sysOf(reg)}-${reg.length}</i>`;
-  if(zay.length) h+=`<i class="z" title="Заявки">${sysOf(zay)}-${zay.length}</i>`;
+  Object.keys(reg).forEach(sys=>{ h+=`<i class="r" title="Регламент">${sys}-${reg[sys]}</i>`; });
+  Object.keys(zay).forEach(sys=>{ h+=`<i class="z" title="Заявки">${sys}-${zay[sys]}</i>`; });
   return h?`<span class="dmk">${h}</span>`:'';
 }
 function renderMonth(skipLoad){
