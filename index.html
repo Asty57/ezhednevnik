@@ -51,10 +51,15 @@
   .week:active{transform:scale(.985)}
   .week .label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px}
   .week .label b{color:var(--accent)}
-  .week .days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:17px;font-weight:600}
-  .week .days span{padding:4px 0;border-radius:10px}
-  .week .days span.out{color:#c3ccd8}
-  .week .days span.t{background:var(--accent);color:#fff}
+  .week .days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-weight:600;gap:2px}
+  .week .days span{padding:3px 1px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+  .week .days .dn{font-size:16px;width:26px;height:26px;line-height:26px;border-radius:8px;flex:0 0 auto}
+  .week .days span.out .dn{color:#c3ccd8}
+  .week .days span.t .dn{background:var(--accent);color:#fff}
+  .week .days .dmk{display:flex;flex-direction:column;gap:1px;width:100%;line-height:1.05}
+  .week .days .dmk i{font-style:normal;font-size:8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .week .days .dmk i.r{color:#15803d}
+  .week .days .dmk i.z{color:#dc2626}
   .week.current{border-color:var(--accent)}
 
   /* Page 3: days */
@@ -360,7 +365,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const BUILD='16.12.2026 14:25 UTC';
+const BUILD='21.12.2026 10:36 UTC';
 (function(){try{if(location.hostname.indexOf('github.io')<0)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){if(v&&v.build&&v.build!==BUILD){var k='vr_'+v.build;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.replace(location.pathname+'?v='+encodeURIComponent(v.build));}}}).catch(function(){});}catch(e){}})();
 const MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -421,7 +426,20 @@ function renderYear(){
 }
 
 /* ---------- Страница 2: недели месяца ---------- */
-function renderMonth(){
+function monthDayMark(d,m){
+  if(d.getMonth()!==m) return '';
+  const k=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+  const set=CHECKS[k]; if(!set||!set.size) return '';
+  const SS={aps:'АПС',aos:'АОС',video:'Видео',ggs:'ГГС',skud:'СКУД'};
+  const reg=[...set].filter(x=>x.split('|')[0]==='reg');
+  const zay=[...set].filter(x=>x.split('|')[0]==='zay');
+  const sysOf=a=>[...new Set(a.map(x=>SS[x.split('|')[1]]||x.split('|')[1]))].join(',');
+  let h='';
+  if(reg.length) h+=`<i class="r" title="Регламент">\ud83d\udccb${sysOf(reg)} ${reg.length}</i>`;
+  if(zay.length) h+=`<i class="z" title="Заявки">\ud83d\udcdd${sysOf(zay)} ${zay.length}</i>`;
+  return h?`<span class="dmk">${h}</span>`:'';
+}
+function renderMonth(skipLoad){
   const {year:y, month:m} = state;
   let html = `<div class="view">
     <header>
@@ -436,29 +454,30 @@ function renderMonth(){
       const d = addDays(s,k);
       const t = same(d,today); if(t) isCur = true;
       const cls = [d.getMonth()!==m?'out':'', t?'t':''].join(' ').trim();
-      cells += `<span${cls?` class="${cls}"`:''}>${d.getDate()}</span>`;
+      cells += `<span${cls?` class="${cls}"`:''}><span class="dn">${d.getDate()}</span>${monthDayMark(d,m)}</span>`;
     }
     html += `<button class="week${isCur?' current':''}" onclick="openWeek(${s.getTime()})">
       <div class="label"><span>Неделя ${i+1}${isCur?' · <b>текущая</b>':''}</span><span>${rangeText(s)}</span></div>
       <div class="days">${cells}</div></button>`;
   });
   const curN=(m%3)+1;
-  const actBtns=[1,2,3].map(k=>{const cur=k===curN;return `<button class="tbtn" style="width:100%;${k>1?'margin-top:8px;':''}${cur?'background:#16a34a;border-color:#16a34a;color:#fff;':''}" onclick="previewActs('m${k}')">${cur?'✅ ':'📄 '}Акты — Месяц ${k}${cur?' · сейчас':''}</button>`;}).join('');
+  const actBtns=[1,2,3].map(k=>{const cur=k===curN;return `<div style="display:flex;gap:6px;${k>1?'margin-top:8px;':''}"><button class="tbtn" style="width:46px;flex:0 0 auto" title="Предпросмотр" onclick="previewActs('m${k}')">👁</button><button class="tbtn" style="flex:1;${cur?'background:#16a34a;border-color:#16a34a;color:#fff;':''}" onclick="downloadActs('m${k}')">${cur?'✅ ':'📄 '}Акты — Месяц ${k}${cur?' · сейчас':''}</button></div>`;}).join('');
   html += `</div>
     <div class="grp" style="margin-top:14px"><h3><span>Скачать за ${MONTHS[m].toLowerCase()}</span></h3>
       <div class="menu">
-        <button class="save-btn" style="width:100%" onclick="previewReport(${y},${m})">📊 Ежедневник (отчёт) — Word</button>
-        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('ppr')}<button class="tbtn" style="flex:1" onclick="previewJournal('ppr')">📄 Журнал ППР (регламент за год)</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('huawei')}<button class="tbtn" style="flex:1" onclick="previewJournal('huawei')">📄 Журнал видеонаблюдения Huawei (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('huawei')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('videohw')}<button class="tbtn" style="flex:1" onclick="previewJournal('videohw')">📄 Журнал видеонаблюдения Honeywell (макс 72 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('videohw')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('skud')}<button class="tbtn" style="flex:1" onclick="previewJournal('skud')">📄 Журнал СКУД Honeywell (макс 50 стр.)</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skud')">⚙️</button></div>
-        <div style="display:flex;gap:6px;margin-top:8px">${jAutoBtn('skudreg')}<button class="tbtn" style="flex:1" onclick="previewJournal('skudreg')">📄 Журнал СКУД — регламентные работы</button><button class="tbtn" style="width:48px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skudreg')">⚙️</button></div>
+        <div style="display:flex;gap:6px"><button class="tbtn" style="width:46px;flex:0 0 auto" title="Предпросмотр" onclick="previewReport(${y},${m})">👁</button><button class="save-btn" style="flex:1" onclick="exportMonth(${y},${m})">📊 Ежедневник (отчёт) — Word</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="width:44px;flex:0 0 auto" title="Предпросмотр" onclick="previewJournal('ppr')">👁</button>${jAutoBtn('ppr')}<button class="tbtn" style="flex:1" onclick="downloadPPR()">📄 Журнал ППР (регламент за год)</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="width:44px;flex:0 0 auto" title="Предпросмотр" onclick="previewJournal('huawei')">👁</button>${jAutoBtn('huawei')}<button class="tbtn" style="flex:1" onclick="downloadJournal('huawei')">📄 Журнал видеонаблюдения Huawei (макс 72 стр.)</button><button class="tbtn" style="width:44px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('huawei')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="width:44px;flex:0 0 auto" title="Предпросмотр" onclick="previewJournal('videohw')">👁</button>${jAutoBtn('videohw')}<button class="tbtn" style="flex:1" onclick="downloadJournal('videohw')">📄 Журнал видеонаблюдения Honeywell (макс 72 стр.)</button><button class="tbtn" style="width:44px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('videohw')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="width:44px;flex:0 0 auto" title="Предпросмотр" onclick="previewJournal('skud')">👁</button>${jAutoBtn('skud')}<button class="tbtn" style="flex:1" onclick="downloadJournal('skud')">📄 Журнал СКУД Honeywell (макс 50 стр.)</button><button class="tbtn" style="width:44px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skud')">⚙️</button></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="tbtn" style="width:44px;flex:0 0 auto" title="Предпросмотр" onclick="previewJournal('skudreg')">👁</button>${jAutoBtn('skudreg')}<button class="tbtn" style="flex:1" onclick="downloadJournal('skudreg')">📄 Журнал СКУД — регламентные работы</button><button class="tbtn" style="width:44px;flex:0 0 auto" title="Автотекст" onclick="jtplOpen('skudreg')">⚙️</button></div>
       </div></div>
     <div class="grp"><h3><span>Акты АПС (Word)</span></h3>
-      <div class="note">Зелёная кнопка — файл текущего месяца. Дата берётся из отметок дневника.</div>
+      <div class="note">Зелёная кнопка — файл текущего месяца. Дата берётся из отметок дневника. 👁 слева — предпросмотр.</div>
       <div class="menu" style="margin-top:8px">${actBtns}</div></div>
   </div>`;
   app.innerHTML = html;
+  if(!skipLoad) loadMonthChecks(y,m).then(()=>{ if(location.hash.slice(1)==='month'&&state.year===y&&state.month===m) renderMonth(true); }).catch(()=>{});
 }
 
 /* ---------- Страница 3: дни недели ---------- */
@@ -2374,9 +2393,10 @@ function taskTitle(t){ return t.kind==='zay'?'📝 Заявка':t.kind==='pn'?'
 function isPlanned(t){ if(!t.from||!/^\d{4}-\d{2}-\d{2}$/.test(t.from)) return false; const td=new Date(); const ty=td.getFullYear()+'-'+pad2(td.getMonth()+1)+'-'+pad2(td.getDate()); return t.from>ty; }
 async function refreshData(){ toast('Обновляю…'); try{ const ps=[]; if(typeof loadTasks==='function')ps.push(loadTasks()); if(typeof loadAccounts==='function')ps.push(loadAccounts()); if(typeof loadStaff==='function')ps.push(loadStaff()); if(typeof loadZayx==='function')ps.push(loadZayx()); if(typeof loadZsec==='function')ps.push(loadZsec()); if(typeof loadZgrp==='function')ps.push(loadZgrp()); await Promise.all(ps); }catch(e){} route(true); toast('Обновлено'); }
 function taskObjs(t){ return (t.objects&&t.objects.length)?t.objects:(t.object?[t.object]:[]); }
-function objLine(t){ const o=taskObjs(t); const sk=SYS_KEY[t.system];
+function objLine(t,opt){ opt=opt||{}; const o=taskObjs(t); const sk=SYS_KEY[t.system];
   const lbl = x => { const m=(x||'').match(/^Камера № (\d+)$/); let c=(m&&CAM_LABELS[+m[1]])?` (${CAM_LABELS[+m[1]]})`:''; if(!c && typeof PCTV_IP!=='undefined' && PCTV_IP[x]) c=` · ${PCTV_IP[x]}`; const pg=pctvGroup(x); if(pg) return `${pg} — ${x}${c}`; const g=(t.kind==='zay')?groupForObj(sk,x):''; return `${x}${c}${g?` · ${g}`:''}`; };
-  return `<div class="taskmeta">Объект${o.length>1?'ы ('+o.length+')':''}: <b>${o.map(lbl).join(', ')||'—'}</b></div>`; }
+  const L='Объект'+(o.length>1?'ы ('+o.length+')':''); const lb=opt.u?('<u>'+L+'</u>'):L;
+  return `<div class="taskmeta"${opt.big?' style="font-size:17px"':''}>${lb}: <b>${o.map(lbl).join(', ')||'—'}</b></div>`; }
 function fmtDate(iso){ if(!iso) return ''; const p=iso.split('-'); return p.length===3 ? `${p[2]}.${p[1]}.${p[0]}` : iso; }
 function taskNote(t){ let a=[]; if(t.from||t.to) a.push('Срок: '+(t.from?fmtDate(t.from):'…')+' — '+(t.to?fmtDate(t.to):'…')); if(t.extendedTo) a.push('продлено до '+fmtDate(t.extendedTo)); return a.join('; '); }
 function taskCard(t){
@@ -2415,7 +2435,7 @@ function taskCard(t){
       : `<div class="extrow"><input type="date" id="ext_${t.id}" class="naryad" value="${t.extendedTo||''}"><button class="tbtn" onclick="extendTask('${t.id}')">⏱ Продлить</button></div>
          ${reasonBox}
          <button class="save-btn" style="margin-top:8px" onclick="finishTask('${t.id}')">Завершить — внести в ежедневник</button>`;
-    const crew = `<div class="taskmeta" onclick="toggleCrewViewed('${t.id}')" style="cursor:pointer;user-select:none;margin-top:4px;${t.crewViewed?'color:#2f8a4e;font-weight:700':'color:var(--muted)'}">${t.crewViewed?'☑':'☐'} Все исполнители ознакомлены</div>`;
+    const crew = `<div class="taskmeta" onclick="toggleCrewViewed('${t.id}')" style="cursor:pointer;user-select:none;margin-top:4px;text-align:right;${t.crewViewed?'color:#2f8a4e;font-weight:700':'color:var(--muted)'}">${t.crewViewed?'☑':'☐'} Все исполнители ознакомлены</div>`;
     return `<div class="grp taskcard${t.closed?' closed':''}">${info}
       ${boss}
       ${crew}
@@ -2434,8 +2454,19 @@ function taskCard(t){
   }
   // Сотрудник — две эмодзи
   const my = (t.status&&t.status[PROFILE.login||PROFILE.name]) || 'new';
+  const empReason = (t.kind==='zay'&&(t.reasonFinal||t.reason)) ? `<div class="taskmeta" style="font-size:17px"><u>Причина</u>: <b>${xesc(t.reasonFinal||t.reason)}</b></div>` : '';
+  const infoEmp = `<div class="tasktitle">${taskTitle(t)}</div>
+    ${isPlanned(t)?`<div class="taskmeta" style="color:#2563eb;font-weight:700">📌 Запланированная задача — с ${fmtDate(t.from)}</div>`:''}
+    ${objLine(t,{big:t.kind==='zay',u:true})}
+    <div class="taskmeta">Система: <b>${t.system}</b></div>
+    ${nar}
+    ${empReason}
+    ${period}
+    <div class="taskmeta">Исполнители: ${(t.assignees||[]).map(a=>a.name).join(', ')||'—'}</div>
+    <div class="taskmeta"><u><b>Инженер</b></u>: <b>${t.engineer}</b></div>
+    ${ext}`;
   return `<div class="grp taskcard${t.closed?' closed':''}">
-    <div class="taskrow"><div class="taskinfo">${info}</div>
+    <div class="taskrow"><div class="taskinfo">${infoEmp}</div>
       <div class="taskacts">
         <div class="emojiwrap"><button class="emoji${my==='done'?' on done':''}" onclick="setTaskStatus('${t.id}','done')" aria-label="Готово">✅</button><span class="cap">готово</span></div>
         <div class="emojiwrap"><button class="emoji${my==='prog'?' on prog':''}" onclick="setTaskStatus('${t.id}','prog')" aria-label="В процессе">🔄</button><span class="cap">в процессе</span></div>
